@@ -1,7 +1,7 @@
 /**
  * CartPanel.jsx — Persistent right-side billing / cart panel
  */
-import { Trash2, Plus, Minus, ShoppingBag, Mic } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 export default function CartPanel({ onNavigate }) {
@@ -27,11 +27,10 @@ export default function CartPanel({ onNavigate }) {
         )}
       </div>
 
-      {/* Voice Billing Button */}
-      <button className="voice-billing-btn" onClick={() => onNavigate('billing')}>
-        <Mic size={16} />
-        <span>Voice Billing</span>
-        <span className="voice-badge">BETA</span>
+      {/* Go to Billing Button */}
+      <button className="open-billing-btn" onClick={() => onNavigate('billing')}>
+        <ShoppingBag size={16} />
+        <span>Open Billing</span>
       </button>
 
       {/* Cart Items */}

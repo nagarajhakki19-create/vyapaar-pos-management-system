@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import '../inventory.css';
 import {
   Package, TrendingDown, AlertTriangle, XCircle,
   Search, Plus, Edit2, Trash2, RefreshCw,

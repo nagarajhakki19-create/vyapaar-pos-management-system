@@ -18,12 +18,11 @@
  * ✅ Checkout confirmation dialog
  * ✅ Success screen with printable receipt (via ReceiptModal)
  * ✅ Duplicate submission prevention (idempotency_key via crypto.randomUUID)
- * ✅ Voice billing toggle (Step 6 feature preserved)
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  Search, Mic, MicOff, ShoppingBag, Package, X,
+  Search, ShoppingBag, Package, X,
   AlertCircle, Trash2, Plus, Minus, CreditCard,
   RefreshCw, CheckCircle, Tag, User, FileText,
   ShoppingCart, ChevronDown, Printer,
@@ -31,7 +30,6 @@ import {
 import { productsApi, salesApi } from '../services/api';
 import { useCart } from '../context/CartContext';
 import ReceiptModal from '../components/ReceiptModal';
-import VoiceBilling from '../components/VoiceBilling';
 
 const PAYMENT_METHODS = [
   { key: 'Cash',  icon: '💵' },
@@ -43,7 +41,7 @@ const PAYMENT_METHODS = [
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (n) => `₹${Number(n).toFixed(2)}`;
 
-export default function Billing({ startVoice = false }) {
+export default function Billing() {
 
   // ── Product / search state ─────────────────────────────────────────────────
   const [products,     setProducts]     = useState([]);
@@ -64,10 +62,6 @@ export default function Billing({ startVoice = false }) {
 
   // Idempotency key – generated fresh each time we open the confirm dialog
   const idemKeyRef = useRef('');
-
-  // ── Voice state ────────────────────────────────────────────────────────────
-  const [voiceOpen, setVoiceOpen] = useState(false);
-  useEffect(() => { if (startVoice) setVoiceOpen(true); }, [startVoice]);
 
   const {
     cartItems, addToCart, increment, decrement,
@@ -160,7 +154,7 @@ export default function Billing({ startVoice = false }) {
         {/* ══════════ LEFT PANE: Product Browser ══════════ */}
         <div className="billing-products">
 
-          {/* Search + Voice bar */}
+          {/* Search bar */}
           <div className="billing-search-bar">
             <div className="search-box">
               <Search size={15} />
@@ -176,14 +170,6 @@ export default function Billing({ startVoice = false }) {
                 </button>
               )}
             </div>
-            <button
-              className={`voice-big-btn ${voiceOpen ? 'active' : ''}`}
-              onClick={() => setVoiceOpen((v) => !v)}
-              title="Voice Billing — say product names to add to cart"
-            >
-              {voiceOpen ? <MicOff size={16} /> : <Mic size={16} />}
-              {voiceOpen ? 'Close Voice' : '🎤 Voice'}
-            </button>
           </div>
 
           {/* Category chips */}
@@ -206,11 +192,6 @@ export default function Billing({ startVoice = false }) {
                 </button>
               ))}
             </div>
-          )}
-
-          {/* Voice panel */}
-          {voiceOpen && (
-            <VoiceBilling products={products} onCheckout={openConfirm} />
           )}
 
           {/* Error */}

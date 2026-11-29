@@ -65,9 +65,19 @@ export const salesApi = {
     return api.post('/api/sales/checkout', { ...payload, idempotency_key });
   },
 
-  /** List sales history (newest first) */
-  list:  (limit = 50, offset = 0) =>
-    api.get('/api/sales/', { params: { limit, offset } }),
+  /** List sales history (newest first) with optional filters */
+  list: (params = {}) => {
+    // params: { limit, offset, search, date_from, date_to, payment_method }
+    const p = { limit: params.limit || 100, offset: params.offset || 0 };
+    if (params.search)         p.search         = params.search;
+    if (params.date_from)      p.date_from      = params.date_from;
+    if (params.date_to)        p.date_to        = params.date_to;
+    if (params.payment_method) p.payment_method = params.payment_method;
+    return api.get('/api/sales/', { params: p });
+  },
+
+  /** KPI summary cards (total, today, revenue, avg) */
+  summary: () => api.get('/api/sales/summary'),
 
   /** Full sale detail with line items */
   get:   (id) => api.get(`/api/sales/${id}`),
@@ -99,6 +109,18 @@ export const inventoryApi = {
   movements:   (productId, limit = 50)   => api.get('/api/inventory/movements', {
     params: { product_id: productId || undefined, limit },
   }),
+};
+
+// ── Dashboard API (Step 10) ─────────────────────────────────────────────────
+export const dashboardApi = {
+  /** KPI summary cards */
+  summary:     () => api.get('/api/dashboard/summary'),
+  /** Daily revenue + txn count for last 7 days */
+  salesTrend:  () => api.get('/api/dashboard/sales-trend'),
+  /** Top 5 products by qty sold */
+  topProducts: () => api.get('/api/dashboard/top-products'),
+  /** Last 10 sales */
+  recentSales: () => api.get('/api/dashboard/recent-sales'),
 };
 
 export default api;

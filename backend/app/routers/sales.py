@@ -14,9 +14,9 @@ Step 7 additions:
   • Meaningful error messages (no raw DB errors exposed)
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
@@ -25,7 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models import Product, Sale, SaleItem, StockMovement
 from app.schemas import (
-    CheckoutRequest, SaleOut, SaleSummary, MessageResponse
+    CheckoutRequest, SaleOut, SaleSummary, SalesSummaryStats, MessageResponse
 )
 
 router = APIRouter(prefix="/api/sales", tags=["Sales & Billing"])
@@ -181,6 +181,42 @@ def checkout(payload: CheckoutRequest, db: Session = Depends(get_db)):
     return sale
 
 
+# ── GET /api/sales/summary ────────────────────────────────────────────────────
+@router.get(
+    "/summary",
+    response_model=SalesSummaryStats,
+    summary="Sales KPI summary (all-time + today)",
+)
+def get_sales_summary(db: Session = Depends(get_db)):
+    """
+    Returns:
+      total_transactions  — count of all sales
+      today_sales_count   — count of today's sales
+      today_revenue       — sum of today's total_amount
+      total_revenue       — sum of all total_amount
+      avg_transaction     — average transaction value (0 if no sales)
+    """
+    all_sales = db.query(Sale).all()
+    today_str = datetime.now(timezone.utc).date().isoformat()
+
+    total = len(all_sales)
+    total_rev = sum(s.total_amount for s in all_sales)
+    today = [
+        s for s in all_sales
+        if s.created_at and s.created_at.date().isoformat() == today_str
+    ]
+    today_rev = sum(s.total_amount for s in today)
+    avg = round(total_rev / total, 2) if total else 0.0
+
+    return SalesSummaryStats(
+        total_transactions=total,
+        today_sales_count=len(today),
+        today_revenue=round(today_rev, 2),
+        total_revenue=round(total_rev, 2),
+        avg_transaction=avg,
+    )
+
+
 # ── GET /api/sales/ ───────────────────────────────────────────────────────────
 @router.get(
     "/",
@@ -188,24 +224,60 @@ def checkout(payload: CheckoutRequest, db: Session = Depends(get_db)):
     summary="List sales history",
 )
 def list_sales(
-    limit:  int     = Query(default=50, ge=1, le=200),
-    offset: int     = Query(default=0,  ge=0),
-    db:     Session = Depends(get_db),
+    search:         Optional[str]  = Query(default=None, description="Search by sale ID or customer name"),
+    date_from:      Optional[str]  = Query(default=None, description="Start date YYYY-MM-DD (inclusive)"),
+    date_to:        Optional[str]  = Query(default=None, description="End date YYYY-MM-DD (inclusive)"),
+    payment_method: Optional[str]  = Query(default=None, description="Filter by payment method"),
+    limit:          int            = Query(default=100, ge=1, le=500),
+    offset:         int            = Query(default=0,   ge=0),
+    db:             Session        = Depends(get_db),
 ):
-    """Return sales in reverse-chronological order (newest first)."""
-    sales = (
-        db.query(Sale)
-        .order_by(Sale.created_at.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
+    """Return sales in reverse-chronological order with optional filters."""
+    from sqlalchemy import or_, cast, String
+
+    q = db.query(Sale)
+
+    # Search by ID (numeric) or customer name
+    if search and search.strip():
+        term = search.strip()
+        try:
+            sale_id = int(term)
+            q = q.filter(Sale.id == sale_id)
+        except ValueError:
+            q = q.filter(Sale.customer_name.ilike(f"%{term}%"))
+
+    # Date range filters (parse YYYY-MM-DD)
+    if date_from:
+        try:
+            dt_from = datetime.strptime(date_from.strip(), "%Y-%m-%d").replace(
+                hour=0, minute=0, second=0, tzinfo=timezone.utc)
+            q = q.filter(Sale.created_at >= dt_from)
+        except ValueError:
+            pass   # ignore malformed date
+
+    if date_to:
+        try:
+            dt_to = datetime.strptime(date_to.strip(), "%Y-%m-%d").replace(
+                hour=23, minute=59, second=59, tzinfo=timezone.utc)
+            q = q.filter(Sale.created_at <= dt_to)
+        except ValueError:
+            pass
+
+    # Payment method filter
+    if payment_method and payment_method.strip().lower() != "all":
+        q = q.filter(Sale.payment_method.ilike(payment_method.strip()))
+
+    sales = q.order_by(Sale.created_at.desc()).offset(offset).limit(limit).all()
+
     return [
         SaleSummary(
             id             = s.id,
             customer_name  = s.customer_name,
+            subtotal       = s.subtotal,
+            discount       = s.discount,
             total_amount   = s.total_amount,
             payment_method = s.payment_method,
+            note           = s.note,
             item_count     = len(s.items),
             created_at     = s.created_at,
         )

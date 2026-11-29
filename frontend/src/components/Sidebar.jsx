@@ -6,16 +6,17 @@ import {
   Package,
   ShoppingCart,
   ClipboardList,
-  Mic,
+  Layers,
   Store,
   ChevronRight,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'products',  label: 'Products',  icon: Package },
-  { key: 'billing',   label: 'Billing',   icon: ShoppingCart },
+  { key: 'dashboard', label: 'Dashboard',  icon: LayoutDashboard },
+  { key: 'products',  label: 'Products',   icon: Package },
+  { key: 'inventory', label: 'Inventory',  icon: Layers },
+  { key: 'billing',   label: 'Billing',    icon: ShoppingCart },
   { key: 'sales',     label: 'Sales History', icon: ClipboardList },
 ];
 
@@ -53,18 +54,6 @@ export default function Sidebar({ activePage, onNavigate }) {
           </button>
         ))}
       </nav>
-
-      {/* Voice Billing CTA */}
-      <div className="sidebar-voice">
-        <button
-          className="voice-btn"
-          onClick={() => onNavigate('billing', { openVoice: true })}
-        >
-          <Mic size={18} />
-          <span>Voice Billing</span>
-        </button>
-        <p className="voice-hint">Tap to start voice session</p>
-      </div>
 
       {/* Footer */}
       <div className="sidebar-footer">

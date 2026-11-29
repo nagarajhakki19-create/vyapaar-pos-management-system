@@ -18,6 +18,7 @@ from app.database import engine, Base
 from app.routers  import products, sales
 from app.routers  import health as health_router
 from app.routers  import inventory as inventory_router  # Step 8
+from app.routers  import dashboard as dashboard_router  # Step 10
 
 log = logging.getLogger(__name__)
 
@@ -101,7 +102,7 @@ def _safe_add_columns() -> None:
 app = FastAPI(
     title="VyapaarVoice POS API",
     description=(
-        "Backend for VyapaarVoice — a manual and voice-based billing system "
+        "Backend for VyapaarVoice — a manual billing and retail management system "
         "for small retail shops.  Built with FastAPI + SQLite."
     ),
     version="0.3.0",
@@ -124,6 +125,7 @@ app.include_router(health_router.router)
 app.include_router(products.router)
 app.include_router(sales.router)
 app.include_router(inventory_router.router)   # Step 8
+app.include_router(dashboard_router.router)   # Step 10
 
 # ── Root ────────────────────────────────────────────────────────────────────────
 @app.get("/", include_in_schema=False)

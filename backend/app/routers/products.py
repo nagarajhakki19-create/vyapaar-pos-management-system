@@ -69,8 +69,6 @@ def add_product(product_in: ProductCreate, db: Session = Depends(get_db)):
     db.add(new_product)
     db.commit()
     db.refresh(new_product)
-    # Populate computed stock_status before returning
-    new_product.stock_status = new_product.stock_status
     return new_product
 
 

@@ -8,6 +8,7 @@ import { healthApi } from '../services/api';
 const PAGE_TITLES = {
   dashboard: 'Dashboard',
   products:  'Products',
+  inventory: 'Inventory',
   billing:   'Billing',
   sales:     'Sales History',
 };

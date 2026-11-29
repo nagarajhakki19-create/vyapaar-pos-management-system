@@ -172,10 +172,24 @@ class SaleSummary(BaseModel):
     """Lightweight sale row for the history list (no line items)."""
     id:             int
     customer_name:  Optional[str]
+    subtotal:       float
+    discount:       float
     total_amount:   float
     payment_method: Optional[str]
+    note:           Optional[str]
     item_count:     int
     created_at:     datetime
+    status:         Optional[str] = "completed"   # Stage 10: added for dashboard
+    model_config = {"from_attributes": True}
+
+
+class SalesSummaryStats(BaseModel):
+    """KPI stats for the Sales History summary cards."""
+    total_transactions:  int
+    today_sales_count:   int
+    today_revenue:       float
+    total_revenue:       float
+    avg_transaction:     float
     model_config = {"from_attributes": True}
 
 
@@ -239,3 +253,30 @@ class MessageResponse(BaseModel):
 
 class ErrorResponse(BaseModel):
     detail: str
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Stage 10 – Dashboard schemas
+# ══════════════════════════════════════════════════════════════════════════════
+
+class DashboardSummary(BaseModel):
+    total_revenue:       float
+    total_transactions:  int
+    today_revenue:       float
+    today_transactions:  int
+    total_products:      int
+    low_stock_count:     int
+    out_of_stock_count:  int
+
+
+class SalesTrendPoint(BaseModel):
+    date:         str    # "YYYY-MM-DD"
+    revenue:      float
+    transactions: int
+
+
+class TopProduct(BaseModel):
+    product_id:    int
+    product_name:  str
+    total_qty:     float
+    total_revenue: float
